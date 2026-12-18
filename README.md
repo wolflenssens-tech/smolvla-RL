@@ -60,8 +60,8 @@ You can also take over with the leader arms during a run. The actor learns to mo
 You need two SO-101 follower arms, two leader arms, three cameras, a GPU server you can reach over SSH, and a SmolVLA model trained on your task. [Bi-manual-RL](https://github.com/wolflenssens-tech/Bi-manual-RL) explains how to build the setup, record data and train that model.
 
 ```
-git clone https://github.com/wolflenssens-tech/smolvla-rlt.git
-cd smolvla-rlt
+git clone https://github.com/wolflenssens-tech/smolvla-RLT.git
+cd smolvla-RLT
 pip install "lerobot[core-scripts,feetech,training,remote,smolvla]==0.7.0"
 ```
 

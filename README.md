@@ -39,11 +39,17 @@ Before any learning, the change is zero. After that, the head can move a joint t
 
 Enter means success. Delete means fail. There is no reward model to train.
 
-A success only comes at the end, but the moves before it deserve credit too. Two critic networks learn how promising each move is. Moves close to the success count the most:
+Behind the RL head are two roles. The **critic** learns which moves lead to success. The **actor** makes the change to SmolVLA's move.
+
+<img src="docs/images/critic-actor.svg" alt="Example: the robot tries grasping higher, as planned and lower. You judge the runs, the critic rates lower grasps best, and the actor starts to grasp lower on purpose" width="100%">
+
+The robot tries small random variations and you judge each run. Say that runs with a slightly lower gripper succeed more often. The critic starts to rate "slightly lower" higher in that situation. The actor shifts a little that way, until it does so on purpose and no longer needs the randomness. The numbers in this picture are made up to show the idea.
+
+A success only comes at the end, but the moves before it deserve credit too. Moves close to the success count the most:
 
 <img src="docs/images/reward.svg" alt="The value of a step in a 15 second successful run rises from 0.41 at the start to 1.00 at the end" width="100%">
 
-The head then shifts towards moves that the critics score higher. You can also take over with the leader arms during a run. The head learns to move towards your correction.
+You can also take over with the leader arms during a run. The actor learns to move towards your correction. This is optional, but it can speed up the learning.
 
 ### It needs some runs first
 
@@ -89,7 +95,7 @@ Training on the whole task is simpler to run, but it learns more slowly.
 |---|---|
 | `rlt/rlt_server.py` | Runs SmolVLA and the head on the GPU, learns after each run |
 | `rlt/rlt_run.py` | Robot loop on the laptop |
-| `rlt/rlt_agent.py` | The head, the critics and the learning step (TD3) |
+| `rlt/rlt_agent.py` | The actor, two critics and the learning step (TD3) |
 | `rlt/rlt_vla.py` | Frozen SmolVLA and the RL token encoder |
 | `rlt/rlt_train_token.py` | Trains the RL token |
 | `rlt/rlt_takeover.py` | Keys and leader arm takeover |

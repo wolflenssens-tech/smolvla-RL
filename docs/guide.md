@@ -55,6 +55,16 @@ Do not press Enter to pause. It ends the run as a success, and the head learns f
 
 For a correction, press Tab, then Space. Move the arms. Press Space and Tab again to hand back control.
 
+### When to correct
+
+Corrections are optional. This is how we use them:
+
+- Runs 1 to 10: do not correct, only judge.
+- From run 11: correct in about 1 in 3 runs, at most once per run, and only when the robot is clearly about to fail.
+- Let the robot finish after your correction. Then press Enter if the blocks are stacked and Delete if not.
+
+### During and after a run
+
 The keys work in every window, so do not type elsewhere during a run. No key within 45 s counts as a fail.
 
 After each run, and once before the first, the arms open the grippers, lift and drive back to `base_position`. Keep your hands away until the

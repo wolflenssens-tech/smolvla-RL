@@ -1,0 +1,29 @@
+# RLT server: frozen SmolVLA + a small RL head that learns after every run (docs/guide.md).
+#   1. once:   python rlt/rlt_train_token.py --config_path=configs/server/rlt-server.yaml
+#   2. always: python rlt/rlt_server.py      --config_path=configs/server/rlt-server.yaml
+
+model: wolfL/bimanual_smolvla_v3
+task: Place a block in front, then stack another block on top of it
+device: cuda
+listen: tcp/127.0.0.1:7447
+output_dir: outputs/rlt/run1     # same folder = continue, new folder = start over
+feature_batch: 16
+
+token:
+  path: outputs/rlt/token.pt
+  dataset: wolfL/bimanual_block_stacking_v5
+  every_nth_frame: 5
+  steps: 5000
+
+rl:
+  chunk: 10                # steps per decision (0.33 s)
+  overlap: 6               # think this many steps ahead, so the arms do not wait for the server (0.2 s)
+  frame_stride: 2          # learn from every 2nd frame; 5 or 10 makes the reset pause shorter
+  warmup_episodes: 10      # first runs are plain SmolVLA
+  min_successes: 3         # the head changes nothing before this many successes
+  max_edit_deg: 5.0        # the head stays within this many degrees of SmolVLA
+  noise_deg: 1.0           # how much it tries out; 0 = nothing
+  beta: 1.0                # higher = stays closer to SmolVLA
+  gamma: 0.998
+  updates_per_sample: 5
+  max_updates: 2000

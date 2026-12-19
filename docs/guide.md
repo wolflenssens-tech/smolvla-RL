@@ -1,6 +1,6 @@
 # Guide
 
-The [README](../README.md) explains how it works. Run every command from the repository root.
+Run every command from the repository root. The [README](../README.md) explains how RLT works.
 
 ## Before you start
 
@@ -9,7 +9,7 @@ The [README](../README.md) explains how it works. Run every command from the rep
 | [`rlt-server.yaml`](../configs/server/rlt-server.yaml) | `model`, `task` and `token.dataset`: your SmolVLA model, its task text and the dataset it was trained on |
 | [`SO-101.rlt.yaml`](../configs/robot/SO-101.rlt.yaml) | Ports, camera numbers and `base_position` |
 
-Our own model and dataset are public, so you can train the token with the files as they are. Calibrate the arms as in
+My model and dataset are public, so you can train the token without changing the server file. Calibrate the arms as in
 [Bi-manual-RL](https://github.com/wolflenssens-tech/Bi-manual-RL/blob/main/docs/01-hardware.md). Private models need `hf auth login` on the server.
 
 Keep a hand near the power switch on the first run.
@@ -20,12 +20,12 @@ Keep a hand near the power switch on the first run.
 python rlt/rlt_train_token.py --config_path=configs/server/rlt-server.yaml
 ```
 
-The token summarises what SmolVLA sees. At the end the script prints a check on held-out demonstrations. It needs about 5 GB of RAM
-for our dataset. Repeat it when you change the SmolVLA model.
+This needs about 5 GB of RAM for my dataset. At the end the script checks the token on demonstrations it was not trained on.
+Train a new token whenever you change the SmolVLA model. The server does not start with a token from another model.
 
 ## Run and learn
 
-Open the tunnel from the laptop. The server only listens on its own localhost, so the robot reaches it through SSH:
+Open an SSH tunnel from the laptop, because the server only listens on its own localhost:
 
 ```
 ssh -o ExitOnForwardFailure=yes -L 127.0.0.1:7447:127.0.0.1:7447 <user>@<gpu-server>
@@ -57,11 +57,9 @@ For a correction, press Tab, then Space. Move the arms. Press Space and Tab agai
 
 ### When to correct
 
-Corrections are optional. This is how we use them:
-
-- Runs 1 to 10: do not correct, only judge.
-- From run 11: correct in about 1 in 3 runs, at most once per run, and only when the robot is clearly about to fail.
-- Let the robot finish after your correction. Then press Enter if the blocks are stacked and Delete if not.
+You can do without corrections, but they can speed up the learning. In runs 1 to 10 I only judge. From run 11 I correct in about 1 in 3 runs,
+at most once per run and only when the robot is clearly about to fail. Let the robot finish after a correction. Then press Enter if the
+blocks are stacked or Delete if not.
 
 ### During and after a run
 
@@ -70,7 +68,7 @@ The keys work in every window, so do not type elsewhere during a run. No key wit
 After each run, and once before the first, the arms open the grippers, lift and drive back to `base_position`. Keep your hands away until the
 countdown starts. Esc stops the move. Then you get 6 seconds to reset the blocks while the server learns. If it needs longer, the arms wait.
 
-`base_position` in the laptop yaml is the median start pose of our demonstrations. Use your own for another robot or dataset.
+`base_position` in the laptop yaml is the median start pose of my demonstrations. Change it for another robot or dataset.
 
 | Runs | What happens |
 |---|---|

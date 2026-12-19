@@ -1,63 +1,68 @@
-<img src="docs/images/banner.svg" alt="SmolVLA plus RLT: a robot policy that learns after every run" width="100%">
+# SmolVLA + RLT
+
+I trained SmolVLA to stack blocks with two SO-101 arms. It does not always work. Here is a run that failed:
 
 <p align="center">
-  <a href="https://arxiv.org/abs/2604.23073"><img src="https://img.shields.io/badge/Paper-RL_Token-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white" alt="RL Token paper on arXiv"></a>
-  <a href="https://huggingface.co/models?author=wolfL&sort=created"><img src="https://img.shields.io/badge/Models-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Models on Hugging Face"></a>
-  <a href="https://github.com/wolflenssens-tech/Bi-manual-RL"><img src="https://img.shields.io/badge/Robot_setup-Bi--manual--RL-4ea1ff?style=for-the-badge&logo=github&logoColor=white" alt="The robot setup: Bi-manual-RL"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-3fb950?style=for-the-badge" alt="Apache 2.0 license"></a>
-</p>
-
-A model trained on demonstrations gets a task mostly right, then keeps making the same mistakes. RLT lets it practise. A small network sits on top of the model, gets a success or a fail after every run, and learns from it.
-
-This is an unofficial implementation of [RL Token](https://arxiv.org/abs/2604.23073) for [SmolVLA](https://huggingface.co/docs/lerobot/smolvla) and two SO-101 arms, built on [LeRobot](https://github.com/huggingface/lerobot) 0.7.0.
-
-<p align="center">
-  <img src="docs/images/stacking.gif" alt="Two robot arms stack one block on another, seen from the left wrist, top and right wrist cameras" width="100%">
+  <img src="docs/images/failed-run.webp" alt="Two robot arms try to stack two white blocks. The top block drops off. Wolf, sitting behind the arms, reaches for the laptop and then puts the blocks back" width="440">
   <br>
-  <sub>The task, shown by a human demonstration at double speed: place a block, then stack another on top.</sub>
+  <sub>Double speed. The second block drops off, and I put both blocks back for the next try.</sub>
 </p>
+
+With RLT (RL Token), the robot learns from runs like this. A small network on top of SmolVLA gets a success or a fail after every run and adjusts the movements a little.
+
+The method is from the paper [RL Token: Bootstrapping Online RL with Vision-Language-Action Models](https://arxiv.org/abs/2604.23073). This is an unofficial implementation for two arms, built on [LeRobot](https://github.com/huggingface/lerobot) 0.7.0.
+
+It is experimental. I have started running it on the arms, but I have not measured yet if it beats plain SmolVLA.
 
 ## How it works
 
 <img src="docs/images/how-it-works.svg" alt="SmolVLA turns camera images and joint positions into an RL token and a planned move. The RL head combines both and changes the move by up to 5 degrees before the robot runs it" width="100%">
 
-1. SmolVLA looks at the cameras and plans the next move. Its weights never change.
-2. A small encoder packs what SmolVLA sees into one vector, the **RL token**. You train it once, on your demonstrations.
-3. The **RL head** reads the token, the joints and the planned move. It answers with a small change to that move.
+SmolVLA is frozen. It looks at the cameras and plans the next 10 steps. A small encoder compresses what SmolVLA sees into one vector, the RL token. You train that encoder once on your demonstrations.
 
-The head is tiny compared to SmolVLA, so it can learn in the pause between two runs.
+The RL head gets the token, the joint positions and the planned move. It changes each joint target by at most 5 degrees. Before it has learned anything the change is zero, so you start with plain SmolVLA.
 
-### It starts as SmolVLA and stays close
+### What the head learns
 
-<img src="docs/images/edit-limit.svg" alt="Illustration: the RL head moves a joint target away from SmolVLA's plan but always stays within 5 degrees of it" width="100%">
-
-Before any learning, the change is zero. After that, the head can move a joint target by at most 5 degrees. It cannot invent a completely different movement. The graph is an illustration, not a recording.
-
-### It learns from one key press
-
-<img src="docs/images/run-cycle.svg" alt="One cycle: the robot runs, you judge it, the arms drive back, and the head learns while you reset the blocks" width="100%">
-
-Enter means success. Delete means fail. There is no reward model to train.
-
-Behind the RL head are two roles. The **critic** learns which moves lead to success. The **actor** makes the change to SmolVLA's move.
+The head has an actor, which makes the change, and a critic, which learns what leads to a success.
 
 <img src="docs/images/critic-actor.svg" alt="Example: the robot tries grasping higher, as planned and lower. You judge the runs, the critic rates lower grasps best, and the actor starts to grasp lower on purpose" width="100%">
 
-The robot tries small random variations and you judge each run. Say that runs with a slightly lower gripper succeed more often. The critic starts to rate "slightly lower" higher in that situation. The actor shifts a little that way, until it does so on purpose and no longer needs the randomness. The numbers in this picture are made up to show the idea.
+The robot tries small random variations. Say the runs with a slightly lower gripper succeed more often. The critic starts to rate "slightly lower" higher in that situation. The actor shifts a little that way. After a while it does so on purpose. (The scores in the picture are made up.)
 
-A success only comes at the end, but the moves before it deserve credit too. Moves close to the success count the most:
+### One run
 
-<img src="docs/images/reward.svg" alt="The value of a step in a 15 second successful run rises from 0.41 at the start to 1.00 at the end" width="100%">
+<img src="docs/images/failed-run-frames.jpg" alt="Five frames from the video: the arms run, the blocks are almost stacked, the top block drops off, a key press on the laptop, and the blocks go back" width="100%">
 
-You can also take over with the leader arms during a run. The actor learns to move towards your correction. This is optional, but it can speed up the learning.
+You press Enter for a success or Delete for a fail. The arms drive back to their start position. Then you have 6 seconds to put the blocks back while the head learns on the GPU server.
 
-### It needs some runs first
+The first 10 runs are plain SmolVLA and only collect data. The head also needs at least 3 successes and 1 fail before it starts to change anything.
 
-<img src="docs/images/phases.svg" alt="Runs 1 to 10 are plain SmolVLA. Then small random changes until there are 3 successes and 1 fail. After that the head learns after every run" width="100%">
+If a run is going wrong, you can take over with the leader arms. The actor learns from that correction too.
 
-## Try it
+## The data
 
-You need two SO-101 follower arms, two leader arms, three cameras, a GPU server you can reach over SSH, and a SmolVLA model trained on your task. [Bi-manual-RL](https://github.com/wolflenssens-tech/Bi-manual-RL) explains how to build the setup, record data and train that model.
+<img src="docs/images/demonstration.jpg" alt="Six moments from one demonstration, seen by the top, left wrist and right wrist cameras" width="100%">
+
+This is one demonstration as the model sees it. The [dataset](https://huggingface.co/datasets/wolfL/bimanual_block_stacking_v5) has 122 episodes, 31 minutes in total, recorded at 30 fps with three cameras. The SmolVLA model trained on it is [public](https://huggingface.co/wolfL/bimanual_smolvla_v3) as well.
+
+<p align="center">
+  <img src="docs/images/block-positions.jpg" alt="The first top camera frames of 106 episodes laid over each other. The blocks form a white patch on the left and one on the right" width="75%">
+  <br>
+  <sub>The first frames of episodes 0 to 105 on top of each other. The white patches are all the places where a block started.</sub>
+</p>
+
+I recorded in batches of 10 from the same spot, then moved the blocks a little. The pink tape marks the spot. If you spread the data too thin, the robot misses the block.
+
+## Run it yourself
+
+| Leader arms, for corrections | Follower arms, with a camera on each wrist |
+|---|---|
+| <img src="docs/images/leader-arms.jpg" alt="A grey and a red SO-101 leader arm on a table"> | <img src="docs/images/follower-arms.jpg" alt="The two follower arms above a gridded cutting mat with one white block"> |
+
+You need four SO-101 arms, three cameras, a GPU server you can reach over SSH and a SmolVLA model trained on your task. [Bi-manual-RL](https://github.com/wolflenssens-tech/Bi-manual-RL) explains how to build the setup, record data and train the model.
+
+Install this on the laptop and on the server:
 
 ```
 git clone https://github.com/wolflenssens-tech/smolvla-RL.git
@@ -65,44 +70,32 @@ cd smolvla-RL
 pip install "lerobot[core-scripts,feetech,training,remote,smolvla]==0.7.0"
 ```
 
+Then follow the [guide](docs/guide.md). It comes down to three commands:
+
 | Where | Command |
 |---|---|
 | Server, once | `python rlt/rlt_train_token.py --config_path=configs/server/rlt-server.yaml` |
 | Server | `python rlt/rlt_server.py --config_path=configs/server/rlt-server.yaml` |
 | Laptop | `python rlt/rlt_run.py --config_path=configs/robot/SO-101.rlt.yaml` |
 
-Change the model, ports and cameras first. The **[guide](docs/guide.md)** has every step, the keys and the settings.
+Without a robot you can run `python rlt/test_rlt.py`. It goes through the whole loop with a fake one.
 
-No robot? The tests run the whole loop with a fake one: `python rlt/test_rlt.py`
-
-## Status
-
-Experimental. We have started running it on our two arms. We have not measured yet if the learned head beats plain SmolVLA, so there are no success rates here. The guide explains how to compare the two.
-
-## What differs from the paper
+## Differences from the paper
 
 | | Paper | Here |
 |---|---|---|
 | Output of the head | The whole move | A change of at most 5 degrees per joint |
-| What it practises | The hardest part of the task | The whole task, from start to end |
+| What it practises | The hardest part of the task | The whole task |
 | Human correction | Replaces the reference move in training | Is the target for the change |
 
-Training on the whole task is simpler to run, but it learns more slowly.
+Training on the whole task is simpler to run but learns more slowly.
 
-## What is in here
+## Code
 
-| File | Contents |
-|---|---|
-| `rlt/rlt_server.py` | Runs SmolVLA and the head on the GPU, learns after each run |
-| `rlt/rlt_run.py` | Robot loop on the laptop |
-| `rlt/rlt_agent.py` | The actor, two critics and the learning step (TD3) |
-| `rlt/rlt_vla.py` | Frozen SmolVLA and the RL token encoder |
-| `rlt/rlt_train_token.py` | Trains the RL token |
-| `rlt/rlt_takeover.py` | Keys and leader arm takeover |
-| `rlt/rlt_link.py` | Connection between laptop and server |
+`rlt_agent.py` has the actor, the two critics and the learning step (TD3). `rlt_vla.py` has the frozen SmolVLA and the token encoder. `rlt_server.py` runs on the GPU and `rlt_run.py` controls the robot from the laptop. All of it is in [`rlt/`](rlt).
 
 ## Credits
 
-The method is from *RL Token: Bootstrapping Online RL with Vision-Language-Action Models* by Charles Xu, Jost Tobias Springenberg, Michael Equi, Ali Amin, Adnan Esmail, Sergey Levine and Liyiming Ke ([arXiv 2604.23073](https://arxiv.org/abs/2604.23073)). We also read [Reytuag/lerobot](https://github.com/Reytuag/lerobot) for reference. No code was copied from it.
+RL Token is by Charles Xu, Jost Tobias Springenberg, Michael Equi, Ali Amin, Adnan Esmail, Sergey Levine and Liyiming Ke. I also read [Reytuag/lerobot](https://github.com/Reytuag/lerobot) for reference but copied no code from it.
 
-Made by [Wolf Lenssens](https://github.com/wolflenssens-tech). Licensed under [Apache-2.0](LICENSE).
+Made by [Wolf Lenssens](https://github.com/wolflenssens-tech). [Apache-2.0](LICENSE).

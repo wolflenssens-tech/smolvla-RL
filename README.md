@@ -1,18 +1,18 @@
 # SmolVLA + RLT
 
-I trained SmolVLA to stack blocks with two SO-101 arms. It does not always work. Here is a run that failed:
+A SmolVLA model, trained to stack blocks with two SO-101 arms, does not always succeed. Here is a run that failed:
 
 <p align="center">
   <img src="docs/images/failed-run.webp" alt="Two robot arms try to stack two white blocks. The top block drops off. Wolf, sitting behind the arms, reaches for the laptop and then puts the blocks back" width="440">
   <br>
-  <sub>SmolVLA controls the arms by itself, shown at double speed. The second block drops off. I put both blocks back for the next try.</sub>
+  <sub>SmolVLA controls the arms by itself, shown at double speed. The second block drops off. Both blocks are put back for the next try.</sub>
 </p>
 
-With RLT (RL Token), the robot learns from runs like this. I put a small network on top of SmolVLA, the RL head. After every run I tell it if the run was a success or a fail. It learns from that to adjust SmolVLA's movements a little.
+With RLT (RL Token), the robot learns from runs like this. A small network on top of SmolVLA, the RL head, adjusts its movements a little. It learns from the success or fail you press after every run.
 
 The method is from the paper [RL Token: Bootstrapping Online RL with Vision-Language-Action Models](https://arxiv.org/abs/2604.23073). This is an unofficial implementation for two arms, built on [LeRobot](https://github.com/huggingface/lerobot) 0.7.0.
 
-It is experimental. I have started running it on the arms, but I have not measured yet if it beats plain SmolVLA.
+It is experimental. RLT runs on the robot. Its success rate has not been compared with plain SmolVLA yet.
 
 ## How it works
 
@@ -54,7 +54,7 @@ This is one demonstration as the model sees it. The [dataset](https://huggingfac
   <sub>The first frames of episodes 0 to 105 on top of each other. The white patches are all the places where a block started.</sub>
 </p>
 
-I recorded in batches of 10 from the same spot, then moved the blocks a little. The pink tape marks the spot. If you spread the data too thin, the robot misses the block.
+The demonstrations were recorded in batches of 10 from the same spot. After each batch, the blocks were moved a little. The pink tape marks the spot. If you spread the data too thin, the robot misses the block.
 
 ## Run it yourself
 
@@ -62,7 +62,7 @@ I recorded in batches of 10 from the same spot, then moved the blocks a little. 
 |---|---|
 | <img src="docs/images/leader-arms.jpg" alt="A grey and a red SO-101 leader arm on a table"> | <img src="docs/images/follower-arms.jpg" alt="The two follower arms above a gridded cutting mat with one white block"> |
 
-You need four SO-101 arms, three cameras, a GPU server you can reach over SSH and a SmolVLA model trained on your task. My [bimanual imitation learning tutorial](https://github.com/wolflenssens-tech/Bimanual-imitation-Learning) explains how to build the setup, record data and train the model.
+You need four SO-101 arms, three cameras, a GPU server you can reach over SSH and a SmolVLA model trained on your task. The [bimanual imitation learning tutorial](https://github.com/wolflenssens-tech/Bimanual-imitation-Learning) explains how to build the setup, record data and train the model.
 
 Install this on the laptop and on the server:
 
@@ -98,6 +98,6 @@ Training on the whole task is simpler to run but learns more slowly.
 
 ## Credits
 
-RL Token is by Charles Xu, Jost Tobias Springenberg, Michael Equi, Ali Amin, Adnan Esmail, Sergey Levine and Liyiming Ke. I also read [Reytuag/lerobot](https://github.com/Reytuag/lerobot) for reference but copied no code from it.
+RL Token is by Charles Xu, Jost Tobias Springenberg, Michael Equi, Ali Amin, Adnan Esmail, Sergey Levine and Liyiming Ke. [Reytuag/lerobot](https://github.com/Reytuag/lerobot) was used as a reference. No code was copied from it.
 
 Made by [Wolf Lenssens](https://github.com/wolflenssens-tech). [Apache-2.0](LICENSE).

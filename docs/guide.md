@@ -9,8 +9,8 @@ Run every command from the repository root. The [README](../README.md) explains 
 | [`rlt-server.yaml`](../configs/server/rlt-server.yaml) | `model`, `task` and `token.dataset`: your SmolVLA model, its task text and the dataset it was trained on |
 | [`SO-101.rlt.yaml`](../configs/robot/SO-101.rlt.yaml) | Ports, camera numbers and `base_position` |
 
-My model and dataset are public, so you can train the token without changing the server file. Calibrate the arms as in
-[my tutorial](https://github.com/wolflenssens-tech/Bimanual-imitation-Learning/blob/main/docs/01-setup.md#calibrate). Private models need `hf auth login` on the server.
+The example model and dataset are public, so you can train the token without changing the server file. Calibrate the arms as in
+[the tutorial](https://github.com/wolflenssens-tech/Bimanual-imitation-Learning/blob/main/docs/01-setup.md#calibrate). Private models need `hf auth login` on the server.
 
 Keep a hand near the power switch on the first run.
 
@@ -20,7 +20,7 @@ Keep a hand near the power switch on the first run.
 python rlt/rlt_train_token.py --config_path=configs/server/rlt-server.yaml
 ```
 
-This needs about 5 GB of RAM for my dataset. At the end the script checks the token on demonstrations it was not trained on.
+This needs about 5 GB of RAM for the example dataset. At the end the script checks the token on demonstrations it was not trained on.
 Train a new token whenever you change the SmolVLA model. The server does not start with a token from another model.
 
 ## Run and learn
@@ -57,7 +57,7 @@ For a correction, press Tab, then Space. Move the arms. Press Space and Tab agai
 
 ### When to correct
 
-You can do without corrections, but they can speed up the learning. In runs 1 to 10 I only judge. From run 11 I correct in about 1 in 3 runs,
+You can do without corrections, but they can speed up the learning. In runs 1 to 10, only judge. From run 11, correct in about 1 in 3 runs,
 at most once per run and only when the robot is clearly about to fail. Let the robot finish after a correction. Then press Enter if the
 blocks are stacked or Delete if not.
 
@@ -68,7 +68,7 @@ The keys work in every window, so do not type elsewhere during a run. No key wit
 After each run, and once before the first, the arms open the grippers, lift and drive back to `base_position`. Keep your hands away until the
 countdown starts. Esc stops the move. Then you get 6 seconds to reset the blocks while the server learns. If it needs longer, the arms wait.
 
-`base_position` in the laptop yaml is the median start pose of my demonstrations. Change it for another robot or dataset.
+`base_position` in the laptop yaml is the median start pose of the example demonstrations. Change it for another robot or dataset.
 
 | Runs | What happens |
 |---|---|

@@ -10,7 +10,7 @@ Run every command from the repository root. The [README](../README.md) explains 
 | [`SO-101.rlt.yaml`](../configs/robot/SO-101.rlt.yaml) | Ports, camera numbers and `base_position` |
 
 My model and dataset are public, so you can train the token without changing the server file. Calibrate the arms as in
-[Bi-manual-RL](https://github.com/wolflenssens-tech/Bi-manual-RL/blob/main/docs/01-hardware.md). Private models need `hf auth login` on the server.
+[my tutorial](https://github.com/wolflenssens-tech/Bimanual-imitation-Learning/blob/main/docs/01-setup.md#calibrate). Private models need `hf auth login` on the server.
 
 Keep a hand near the power switch on the first run.
 

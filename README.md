@@ -8,7 +8,7 @@ I trained SmolVLA to stack blocks with two SO-101 arms. It does not always work.
   <sub>SmolVLA controls the arms by itself, shown at double speed. The second block drops off. I put both blocks back for the next try.</sub>
 </p>
 
-With RLT (RL Token), the robot learns from runs like this. A small network on top of SmolVLA gets a success or a fail after every run and adjusts the movements a little.
+With RLT (RL Token), the robot learns from runs like this. I put a small network on top of SmolVLA, the RL head. After every run I tell it if the run was a success or a fail. It learns from that to adjust SmolVLA's movements a little.
 
 The method is from the paper [RL Token: Bootstrapping Online RL with Vision-Language-Action Models](https://arxiv.org/abs/2604.23073). This is an unofficial implementation for two arms, built on [LeRobot](https://github.com/huggingface/lerobot) 0.7.0.
 
@@ -16,29 +16,31 @@ It is experimental. I have started running it on the arms, but I have not measur
 
 ## How it works
 
-<img src="docs/images/how-it-works.svg" alt="SmolVLA turns camera images and joint positions into an RL token and a planned move. The RL head combines both and changes the move by up to 5 degrees before the robot runs it" width="100%">
+<img src="docs/images/how-it-works.svg" alt="SmolVLA turns camera images and joint positions into an RL token and an action chunk. The RL head combines both and changes the chunk by up to 5 degrees per joint before the robot runs it" width="100%">
 
-SmolVLA is frozen. It looks at the cameras and plans the next 10 steps. A small encoder compresses what SmolVLA sees into one vector, the RL token. You train that encoder once on your demonstrations.
+SmolVLA is frozen, so its weights never change. It looks at the cameras and the joint positions and predicts an action chunk: the joint targets for the next 10 steps (0.33 s). A small transformer encoder packs what SmolVLA sees into one vector, the RL token. You train that encoder once on your demonstrations.
 
-The RL head gets the token, the joint positions and the planned move. It changes each joint target by at most 5 degrees. Before it has learned anything the change is zero, so you start with plain SmolVLA.
+The RL head gets the token, the joint positions and the action chunk. It changes each joint target by at most 5 degrees. At the start that change is zero, so the robot begins as plain SmolVLA.
 
 ### What the head learns
 
-The head has an actor, which makes the change, and a critic, which learns what leads to a success.
+The head has two parts. The actor decides how to change the chunk. The critic predicts how likely that is to end in a success.
 
 <img src="docs/images/critic-actor.svg" alt="Example: the robot tries grasping higher, as planned and lower. You judge the runs, the critic rates lower grasps best, and the actor starts to grasp lower on purpose" width="100%">
 
-The robot tries small random variations. Say the runs with a slightly lower gripper succeed more often. The critic starts to rate "slightly lower" higher in that situation. The actor shifts a little that way. After a while it does so on purpose. (The scores in the picture are made up.)
+The robot adds small random variations to its movements (exploration). Say the runs with a slightly lower gripper succeed more often. The critic then gives a higher value to "slightly lower" in that situation. The actor is trained to pick what the critic rates highest, so it starts to go lower on purpose. (The scores in the picture are made up.)
+
+A penalty keeps the actor close to SmolVLA. There are two critics and the lowest of the two counts, so the head does not get too optimistic. This way of training is called TD3.
 
 ### One run
 
 <img src="docs/images/failed-run-frames.jpg" alt="Five frames from the video: the arms run, the blocks are almost stacked, the top block drops off, a key press on the laptop, and the blocks go back" width="100%">
 
-You press Enter for a success or Delete for a fail. The arms drive back to their start position. Then you have 6 seconds to put the blocks back while the head learns on the GPU server.
+You press Enter for a success or Delete for a fail. That is the only reward: 1 for a success and 0 for a fail. The arms drive back to their start position. Then you have 6 seconds to put the blocks back while the head learns on the GPU server.
 
 The first 10 runs are plain SmolVLA and only collect data. The head also needs at least 3 successes and 1 fail before it starts to change anything.
 
-If a run is going wrong, you can take over with the leader arms. The actor learns from that correction too.
+If a run is going wrong, you can take over with the leader arms. The actor then learns to move towards your correction.
 
 ## The data
 
@@ -60,7 +62,7 @@ I recorded in batches of 10 from the same spot, then moved the blocks a little. 
 |---|---|
 | <img src="docs/images/leader-arms.jpg" alt="A grey and a red SO-101 leader arm on a table"> | <img src="docs/images/follower-arms.jpg" alt="The two follower arms above a gridded cutting mat with one white block"> |
 
-You need four SO-101 arms, three cameras, a GPU server you can reach over SSH and a SmolVLA model trained on your task. [Bi-manual-RL](https://github.com/wolflenssens-tech/Bi-manual-RL) explains how to build the setup, record data and train the model.
+You need four SO-101 arms, three cameras, a GPU server you can reach over SSH and a SmolVLA model trained on your task. My [bimanual imitation learning tutorial](https://github.com/wolflenssens-tech/Bimanual-imitation-Learning) explains how to build the setup, record data and train the model.
 
 Install this on the laptop and on the server:
 

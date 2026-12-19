@@ -16,15 +16,15 @@ It is experimental. I have started running it on the arms, but I have not measur
 
 ## How it works
 
-<img src="docs/images/how-it-works.svg" alt="SmolVLA turns camera images and joint positions into an RL token and an action chunk. The RL head combines both and changes the chunk by up to 5 degrees per joint before the robot runs it" width="100%">
+<img src="docs/images/rlt-actor-critic.svg" alt="During a run, the actor adjusts SmolVLA's action chunk and the robot runs it. After the run you press success or fail, the critic learns what leads to a success and trains the actor for the next run" width="100%">
 
 SmolVLA is frozen, so its weights never change. It looks at the cameras and the joint positions and predicts an action chunk: the joint targets for the next 10 steps (0.33 s). A small transformer encoder packs what SmolVLA sees into one vector, the RL token. You train that encoder once on your demonstrations.
 
-The RL head gets the token, the joint positions and the action chunk. It changes each joint target by at most 5 degrees. At the start that change is zero, so the robot begins as plain SmolVLA.
+The RL head on top of it has an actor and a critic. The actor gets the token, the joint positions and the action chunk. It changes each joint target by at most 5 degrees. At the start that change is zero, so the robot begins as plain SmolVLA.
 
 ### What the head learns
 
-The head has two parts. The actor decides how to change the chunk. The critic predicts how likely that is to end in a success.
+The critic predicts how likely a change is to end in a success. After every run it learns from all runs so far. Then it trains the actor, so the next attempt builds on the earlier ones.
 
 <img src="docs/images/critic-actor.svg" alt="Example: the robot tries grasping higher, as planned and lower. You judge the runs, the critic rates lower grasps best, and the actor starts to grasp lower on purpose" width="100%">
 

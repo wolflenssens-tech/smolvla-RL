@@ -5,7 +5,7 @@ I trained SmolVLA to stack blocks with two SO-101 arms. It does not always work.
 <p align="center">
   <img src="docs/images/failed-run.webp" alt="Two robot arms try to stack two white blocks. The top block drops off. Wolf, sitting behind the arms, reaches for the laptop and then puts the blocks back" width="440">
   <br>
-  <sub>Double speed. The second block drops off, and I put both blocks back for the next try.</sub>
+  <sub>SmolVLA controls the arms by itself, shown at double speed. The second block drops off. I put both blocks back for the next try.</sub>
 </p>
 
 With RLT (RL Token), the robot learns from runs like this. A small network on top of SmolVLA gets a success or a fail after every run and adjusts the movements a little.
